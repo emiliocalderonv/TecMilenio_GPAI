@@ -6,6 +6,8 @@ python-multipart==0.0.20
 pillow==11.3.0
 numpy==2.2.6
 scipy==1.15.3
+# observabilidad (métricas Prometheus). Trazas opcionales: pip install mlflow-tracing y OVARA_TRAZAS=1
+prometheus-client==0.26.0
 # pruebas
 pytest==8.4.1
 httpx==0.28.1

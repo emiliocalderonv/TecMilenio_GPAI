@@ -23,6 +23,7 @@ from scipy import ndimage
 from torchvision.transforms import v2 as T
 
 from .arquitecturas import UNetResNet18, capa_gradcam, crear_clasificador
+from .observabilidad import caracteristicas_imagen, traza
 
 MEDIA, DESV = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 TAM_SEG, TAM_CLF, MARGEN = 384, 224, 1.3
@@ -102,6 +103,15 @@ class MotorOVARA:
         self.segmentador = self._cargar(UNetResNet18(), self.cfg["segmentador"])
         self.clasificadores = [(c["arch"], self._cargar(crear_clasificador(c["arch"]), c["archivo"])) for c in self.cfg["clasificadores"]]
         self.t_carga = time.perf_counter() - t0
+        self.guardia_ood = dict(self.cfg.get("guardia_ood", {"activa": False, "limites": {}}))
+
+    def fuera_de_distribucion(self, caract: dict) -> bool:
+        """True si alguna característica cae fuera de los límites de referencia (si hay límites definidos)."""
+        for k, (lo, hi) in self.guardia_ood.get("limites", {}).items():
+            v = caract.get(k)
+            if v is not None and not (lo <= v <= hi):
+                return True
+        return False
 
     # -------- carga
     def _config(self) -> dict:
@@ -162,9 +172,14 @@ class MotorOVARA:
         reducida = max(img.size) > LADO_MAX_ENTRADA
         if reducida:
             img.thumbnail((LADO_MAX_ENTRADA, LADO_MAX_ENTRADA), Image.LANCZOS)
+        caract = caracteristicas_imagen(img)
+        t_espera = time.perf_counter()
         with self._lock:
             t0 = time.perf_counter()
-            regiones = self._segmentar(img)
+            with traza("segmentacion_unet", "CHAIN", {"ancho": img.width, "alto": img.height}) as sp:
+                regiones = self._segmentar(img)
+                if sp:
+                    sp.set_outputs({"regiones": len(regiones)})
             t1 = time.perf_counter()
             mascara = regiones[0] if regiones else None          # estrategia "mayor" (la validada)
             if self.estrategia == "todas" and len(regiones) > 1:  # analiza cada región y se queda con la más sospechosa
@@ -172,24 +187,37 @@ class MotorOVARA:
                 mascara = regiones[int(np.argmax(medias))]
             caja = caja_recorte(mascara) if mascara is not None else None
             recorte = img.crop(caja) if caja else img
-            probs, cam = self._clasificar(recorte, con_gradcam)
+            with traza("ensamble_cnn", "CHAIN", {"redes": len(self.clasificadores), "gradcam": con_gradcam}) as sp:
+                probs, cam = self._clasificar(recorte, con_gradcam)
+                if sp:
+                    sp.set_outputs({"probabilidad_media": round(float(probs.mean()), 4),
+                                    "desviacion": round(float(probs.std()), 4)})
             t2 = time.perf_counter()
         p = float(probs.mean())
         alerta = p >= self.umbral
         votos = int((probs >= self.umbral).sum())
+        caract["area_lesion"] = round(float(mascara.mean()), 4) if mascara is not None else 0.0
+        fuera = self.fuera_de_distribucion(caract)
+        no_concluyente = bool(fuera and self.guardia_ood.get("activa"))
+        if no_concluyente:                                   # guardia activa: no se emite alerta automática
+            alerta = False
 
         salida = {
             "probabilidad": round(p, 4), "umbral": self.umbral, "alerta": bool(alerta),
-            "mensaje": ("Alerta: hallazgos compatibles con endometrioma. Se sugiere revisión del especialista."
+            "mensaje": ("Imagen distinta a las usadas para entrenar el modelo (posible otro equipo o modalidad). "
+                        "Resultado NO concluyente: requiere revisión del especialista." if no_concluyente else
+                        "Alerta: hallazgos compatibles con endometrioma. Se sugiere revisión del especialista."
                         if alerta else "Sin alerta de endometrioma en la lesión analizada."),
+            "fuera_distribucion": bool(fuera), "no_concluyente": no_concluyente,
+            "version_modelo": self.cfg.get("version"), "caracteristicas": caract,
             "acuerdo": {"redes_en_alerta": votos, "redes_total": len(probs),
                         "desviacion_probabilidades": round(float(probs.std()), 4)},
             "lesion": {"detectada": mascara is not None, "regiones_detectadas": len(regiones),
                        "area_porcentaje": round(100 * float(mascara.mean()), 2) if mascara is not None else 0.0,
                        "caja_recorte": list(caja) if caja else None},
             "imagen": {"ancho": img.width, "alto": img.height, "reducida": reducida},
-            "tiempos_ms": {"segmentacion": round(1000 * (t1 - t0), 1), "clasificacion": round(1000 * (t2 - t1), 1),
-                           "total": round(1000 * (t2 - t0), 1)},
+            "tiempos_ms": {"espera": round(1000 * (t0 - t_espera), 1), "segmentacion": round(1000 * (t1 - t0), 1),
+                           "clasificacion": round(1000 * (t2 - t1), 1), "total": round(1000 * (t2 - t0), 1)},
             "modo_prueba": self.modo_prueba and self.cfg.get("version") == "modo-prueba",
             "imagenes": {"contorno": a_png64(dibujar_contorno(img, mascara, caja)), "recorte": a_png64(recorte)},
         }
@@ -205,4 +233,4 @@ class MotorOVARA:
                 "metricas_validacion": self.cfg.get("metricas_validacion"),
                 "fecha_exportacion": self.cfg.get("fecha_exportacion"),
                 "modo_prueba": self.cfg.get("version") == "modo-prueba",
-                "segundos_carga": round(self.t_carga, 2)}
+                "segundos_carga": round(self.t_carga, 2), "guardia_ood": self.guardia_ood}

@@ -9,3 +9,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 evidencias/_fallidas/
+
+# Monitoreo (salidas locales de la simulación)
+monitoreo/salidas/
+monitoreo/mlflow.db
+monitoreo/mlartifacts/
+monitoreo/mlruns/
+versiones/

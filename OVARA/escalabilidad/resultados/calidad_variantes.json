@@ -1,0 +1,15 @@
+{
+  "onnx_fp32": {
+    "auc": 0.9311,
+    "recall": 0.873,
+    "precision": 0.807,
+    "concordancia_alertas": 1.0,
+    "dif_prob_max": 0.0,
+    "dif_prob_media": 0.0
+  },
+  "pytorch": {
+    "auc": 0.9311,
+    "recall": 0.873,
+    "precision": 0.807
+  }
+}

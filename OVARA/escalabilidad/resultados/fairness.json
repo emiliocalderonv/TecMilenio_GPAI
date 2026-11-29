@@ -1,0 +1,660 @@
+{
+  "global": {
+    "n": 469,
+    "positivos": 110,
+    "tp": 96,
+    "fp": 23,
+    "fn": 14,
+    "tn": 336,
+    "recall": 0.873,
+    "recall_ic": [
+      0.798,
+      0.923
+    ],
+    "fpr": 0.064,
+    "fpr_ic": [
+      0.043,
+      0.094
+    ],
+    "precision": 0.807,
+    "tasa_alerta": 0.254,
+    "auc": 0.931
+  },
+  "ensambles": {
+    "sub10": {
+      "n": 469,
+      "positivos": 110,
+      "tp": 97,
+      "fp": 27,
+      "fn": 13,
+      "tn": 332,
+      "recall": 0.882,
+      "recall_ic": [
+        0.808,
+        0.93
+      ],
+      "fpr": 0.075,
+      "fpr_ic": [
+        0.052,
+        0.107
+      ],
+      "precision": 0.782,
+      "tasa_alerta": 0.264,
+      "auc": 0.931
+    },
+    "sub5": {
+      "n": 469,
+      "positivos": 110,
+      "tp": 95,
+      "fp": 32,
+      "fn": 15,
+      "tn": 327,
+      "recall": 0.864,
+      "recall_ic": [
+        0.787,
+        0.916
+      ],
+      "fpr": 0.089,
+      "fpr_ic": [
+        0.064,
+        0.123
+      ],
+      "precision": 0.748,
+      "tasa_alerta": 0.271,
+      "auc": 0.924
+    },
+    "sub20": {
+      "n": 469,
+      "positivos": 110,
+      "tp": 96,
+      "fp": 23,
+      "fn": 14,
+      "tn": 336,
+      "recall": 0.873,
+      "recall_ic": [
+        0.798,
+        0.923
+      ],
+      "fpr": 0.064,
+      "fpr_ic": [
+        0.043,
+        0.094
+      ],
+      "precision": 0.807,
+      "tasa_alerta": 0.254,
+      "auc": 0.931
+    }
+  },
+  "por_tipo": {
+    "Endometrioma (quiste de chocolate)": {
+      "n": 110,
+      "positivos": 110,
+      "tp": 96,
+      "fp": 0,
+      "fn": 14,
+      "tn": 0,
+      "recall": 0.873,
+      "recall_ic": [
+        0.798,
+        0.923
+      ],
+      "fpr": null,
+      "fpr_ic": [
+        null,
+        null
+      ],
+      "precision": 1.0,
+      "tasa_alerta": 0.873
+    },
+    "Cistoadenoma seroso": {
+      "n": 66,
+      "positivos": 0,
+      "tp": 0,
+      "fp": 5,
+      "fn": 0,
+      "tn": 61,
+      "recall": null,
+      "recall_ic": [
+        null,
+        null
+      ],
+      "fpr": 0.076,
+      "fpr_ic": [
+        0.033,
+        0.165
+      ],
+      "precision": 0.0,
+      "tasa_alerta": 0.076
+    },
+    "Teratoma": {
+      "n": 108,
+      "positivos": 0,
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "tn": 105,
+      "recall": null,
+      "recall_ic": [
+        null,
+        null
+      ],
+      "fpr": 0.028,
+      "fpr_ic": [
+        0.009,
+        0.079
+      ],
+      "precision": 0.0,
+      "tasa_alerta": 0.028
+    },
+    "Tumor de células de la teca": {
+      "n": 31,
+      "positivos": 0,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "tn": 30,
+      "recall": null,
+      "recall_ic": [
+        null,
+        null
+      ],
+      "fpr": 0.032,
+      "fpr_ic": [
+        0.006,
+        0.162
+      ],
+      "precision": 0.0,
+      "tasa_alerta": 0.032
+    },
+    "Quiste simple": {
+      "n": 19,
+      "positivos": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 19,
+      "recall": null,
+      "recall_ic": [
+        null,
+        null
+      ],
+      "fpr": 0.0,
+      "fpr_ic": [
+        0,
+        0.168
+      ],
+      "precision": null,
+      "tasa_alerta": 0.0
+    },
+    "Ovario normal": {
+      "n": 87,
+      "positivos": 0,
+      "tp": 0,
+      "fp": 9,
+      "fn": 0,
+      "tn": 78,
+      "recall": null,
+      "recall_ic": [
+        null,
+        null
+      ],
+      "fpr": 0.103,
+      "fpr_ic": [
+        0.055,
+        0.185
+      ],
+      "precision": 0.0,
+      "tasa_alerta": 0.103
+    },
+    "Cistoadenoma mucinoso": {
+      "n": 33,
+      "positivos": 0,
+      "tp": 0,
+      "fp": 4,
+      "fn": 0,
+      "tn": 29,
+      "recall": null,
+      "recall_ic": [
+        null,
+        null
+      ],
+      "fpr": 0.121,
+      "fpr_ic": [
+        0.048,
+        0.273
+      ],
+      "precision": 0.0,
+      "tasa_alerta": 0.121
+    },
+    "Cistoadenocarcinoma seroso de alto grado": {
+      "n": 15,
+      "positivos": 0,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "tn": 14,
+      "recall": null,
+      "recall_ic": [
+        null,
+        null
+      ],
+      "fpr": 0.067,
+      "fpr_ic": [
+        0.012,
+        0.298
+      ],
+      "precision": 0.0,
+      "tasa_alerta": 0.067
+    }
+  },
+  "brillo": {
+    "variable": "brillo",
+    "grupos": {
+      "1 bajo": {
+        "n": 157,
+        "positivos": 34,
+        "tp": 31,
+        "fp": 10,
+        "fn": 3,
+        "tn": 113,
+        "recall": 0.912,
+        "recall_ic": [
+          0.77,
+          0.97
+        ],
+        "fpr": 0.081,
+        "fpr_ic": [
+          0.045,
+          0.143
+        ],
+        "precision": 0.756,
+        "tasa_alerta": 0.261,
+        "auc": 0.962
+      },
+      "2 medio": {
+        "n": 156,
+        "positivos": 39,
+        "tp": 35,
+        "fp": 6,
+        "fn": 4,
+        "tn": 111,
+        "recall": 0.897,
+        "recall_ic": [
+          0.764,
+          0.959
+        ],
+        "fpr": 0.051,
+        "fpr_ic": [
+          0.024,
+          0.107
+        ],
+        "precision": 0.854,
+        "tasa_alerta": 0.263,
+        "auc": 0.939
+      },
+      "3 alto": {
+        "n": 156,
+        "positivos": 37,
+        "tp": 30,
+        "fp": 7,
+        "fn": 7,
+        "tn": 112,
+        "recall": 0.811,
+        "recall_ic": [
+          0.658,
+          0.905
+        ],
+        "fpr": 0.059,
+        "fpr_ic": [
+          0.029,
+          0.116
+        ],
+        "precision": 0.811,
+        "tasa_alerta": 0.237,
+        "auc": 0.901
+      }
+    },
+    "cortes": [
+      0.195,
+      0.266
+    ]
+  },
+  "contraste": {
+    "variable": "contraste",
+    "grupos": {
+      "1 bajo": {
+        "n": 157,
+        "positivos": 44,
+        "tp": 39,
+        "fp": 8,
+        "fn": 5,
+        "tn": 105,
+        "recall": 0.886,
+        "recall_ic": [
+          0.76,
+          0.95
+        ],
+        "fpr": 0.071,
+        "fpr_ic": [
+          0.036,
+          0.134
+        ],
+        "precision": 0.83,
+        "tasa_alerta": 0.299,
+        "auc": 0.939
+      },
+      "2 medio": {
+        "n": 157,
+        "positivos": 39,
+        "tp": 34,
+        "fp": 10,
+        "fn": 5,
+        "tn": 108,
+        "recall": 0.872,
+        "recall_ic": [
+          0.733,
+          0.944
+        ],
+        "fpr": 0.085,
+        "fpr_ic": [
+          0.047,
+          0.149
+        ],
+        "precision": 0.773,
+        "tasa_alerta": 0.28,
+        "auc": 0.94
+      },
+      "3 alto": {
+        "n": 155,
+        "positivos": 27,
+        "tp": 23,
+        "fp": 5,
+        "fn": 4,
+        "tn": 123,
+        "recall": 0.852,
+        "recall_ic": [
+          0.675,
+          0.941
+        ],
+        "fpr": 0.039,
+        "fpr_ic": [
+          0.017,
+          0.088
+        ],
+        "precision": 0.821,
+        "tasa_alerta": 0.181,
+        "auc": 0.902
+      }
+    },
+    "cortes": [
+      0.182,
+      0.216
+    ]
+  },
+  "tamano_lesion": {
+    "variable": "área de la lesión segmentada",
+    "grupos": {
+      "1 bajo": {
+        "n": 157,
+        "positivos": 31,
+        "tp": 25,
+        "fp": 12,
+        "fn": 6,
+        "tn": 114,
+        "recall": 0.806,
+        "recall_ic": [
+          0.637,
+          0.908
+        ],
+        "fpr": 0.095,
+        "fpr_ic": [
+          0.055,
+          0.159
+        ],
+        "precision": 0.676,
+        "tasa_alerta": 0.236,
+        "auc": 0.88
+      },
+      "2 medio": {
+        "n": 156,
+        "positivos": 40,
+        "tp": 34,
+        "fp": 11,
+        "fn": 6,
+        "tn": 105,
+        "recall": 0.85,
+        "recall_ic": [
+          0.709,
+          0.929
+        ],
+        "fpr": 0.095,
+        "fpr_ic": [
+          0.054,
+          0.162
+        ],
+        "precision": 0.756,
+        "tasa_alerta": 0.288,
+        "auc": 0.923
+      },
+      "3 alto": {
+        "n": 156,
+        "positivos": 39,
+        "tp": 37,
+        "fp": 0,
+        "fn": 2,
+        "tn": 117,
+        "recall": 0.949,
+        "recall_ic": [
+          0.831,
+          0.986
+        ],
+        "fpr": 0.0,
+        "fpr_ic": [
+          0,
+          0.032
+        ],
+        "precision": 1.0,
+        "tasa_alerta": 0.237,
+        "auc": 0.972
+      }
+    },
+    "cortes": [
+      0.078,
+      0.179
+    ]
+  },
+  "resolucion": {
+    "variable": "ancho de la imagen (proxy de equipo)",
+    "grupos": {
+      "1 < 700 px": {
+        "n": 204,
+        "positivos": 50,
+        "tp": 42,
+        "fp": 6,
+        "fn": 8,
+        "tn": 148,
+        "recall": 0.84,
+        "recall_ic": [
+          0.715,
+          0.917
+        ],
+        "fpr": 0.039,
+        "fpr_ic": [
+          0.018,
+          0.082
+        ],
+        "precision": 0.875,
+        "tasa_alerta": 0.235,
+        "auc": 0.906
+      },
+      "2 700–999 px": {
+        "n": 227,
+        "positivos": 53,
+        "tp": 47,
+        "fp": 14,
+        "fn": 6,
+        "tn": 160,
+        "recall": 0.887,
+        "recall_ic": [
+          0.774,
+          0.947
+        ],
+        "fpr": 0.08,
+        "fpr_ic": [
+          0.049,
+          0.131
+        ],
+        "precision": 0.77,
+        "tasa_alerta": 0.269,
+        "auc": 0.946
+      },
+      "3 ≥ 1000 px": {
+        "n": 38,
+        "positivos": 7,
+        "tp": 7,
+        "fp": 3,
+        "fn": 0,
+        "tn": 28,
+        "recall": 1.0,
+        "recall_ic": [
+          0.646,
+          1
+        ],
+        "fpr": 0.097,
+        "fpr_ic": [
+          0.033,
+          0.249
+        ],
+        "precision": 0.7,
+        "tasa_alerta": 0.263,
+        "auc": 0.995
+      }
+    }
+  },
+  "regiones": {
+    "variable": "regiones detectadas",
+    "grupos": {
+      "1 una región": {
+        "n": 448,
+        "positivos": 104,
+        "tp": 91,
+        "fp": 19,
+        "fn": 13,
+        "tn": 325,
+        "recall": 0.875,
+        "recall_ic": [
+          0.798,
+          0.925
+        ],
+        "fpr": 0.055,
+        "fpr_ic": [
+          0.036,
+          0.085
+        ],
+        "precision": 0.827,
+        "tasa_alerta": 0.246,
+        "auc": 0.934
+      },
+      "2 varias regiones": {
+        "n": 21,
+        "positivos": 6,
+        "tp": 5,
+        "fp": 4,
+        "fn": 1,
+        "tn": 11,
+        "recall": 0.833,
+        "recall_ic": [
+          0.436,
+          0.97
+        ],
+        "fpr": 0.267,
+        "fpr_ic": [
+          0.109,
+          0.52
+        ],
+        "precision": 0.556,
+        "tasa_alerta": 0.429,
+        "auc": 0.822
+      }
+    }
+  },
+  "color": {
+    "variable": "imagen en grises o con color",
+    "grupos": {
+      "1 gris (sat. < 0.02)": {
+        "n": 186,
+        "positivos": 46,
+        "tp": 39,
+        "fp": 9,
+        "fn": 7,
+        "tn": 131,
+        "recall": 0.848,
+        "recall_ic": [
+          0.718,
+          0.924
+        ],
+        "fpr": 0.064,
+        "fpr_ic": [
+          0.034,
+          0.118
+        ],
+        "precision": 0.812,
+        "tasa_alerta": 0.258,
+        "auc": 0.917
+      },
+      "2 con color/marcas": {
+        "n": 283,
+        "positivos": 64,
+        "tp": 57,
+        "fp": 14,
+        "fn": 7,
+        "tn": 205,
+        "recall": 0.891,
+        "recall_ic": [
+          0.791,
+          0.946
+        ],
+        "fpr": 0.064,
+        "fpr_ic": [
+          0.038,
+          0.104
+        ],
+        "precision": 0.803,
+        "tasa_alerta": 0.251,
+        "auc": 0.94
+      }
+    }
+  },
+  "brechas": {
+    "brillo": {
+      "brecha_recall": 0.101,
+      "brecha_fpr": 0.03,
+      "grupos_validos": 3
+    },
+    "contraste": {
+      "brecha_recall": 0.034,
+      "brecha_fpr": 0.046,
+      "grupos_validos": 3
+    },
+    "tamano_lesion": {
+      "brecha_recall": 0.143,
+      "brecha_fpr": 0.095,
+      "grupos_validos": 3
+    },
+    "resolucion": {
+      "brecha_recall": 0.16,
+      "brecha_fpr": 0.058,
+      "grupos_validos": 3
+    },
+    "regiones": {
+      "brecha_recall": 0.042,
+      "brecha_fpr": 0.212,
+      "grupos_validos": 2
+    },
+    "color": {
+      "brecha_recall": 0.043,
+      "brecha_fpr": 0.0,
+      "grupos_validos": 2
+    }
+  }
+}

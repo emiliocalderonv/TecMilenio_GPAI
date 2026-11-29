@@ -1,0 +1,94 @@
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# OVARA · GitOps: producción = lo que dice OVARA/despliegue/produccion.env
+# Cuando ese archivo cambia en main (vía Pull Request aprobado), este workflow:
+#   1. valida el estado deseado (formato, imágenes con etiqueta fija, huella del modelo)
+#   2. verifica que las imágenes existan en GHCR y que el modelo tenga la huella declarada
+#   3. aplica el estado en el entorno "produccion" (simulado en el runner) y corre pruebas de humo
+#   4. si las pruebas fallan, hace ROLLBACK automático al estado del commit anterior y lo comprueba
+# El entorno "produccion" de GitHub puede exigir aprobación manual (Settings → Environments).
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+name: OVARA GitOps
+
+on:
+  push:
+    branches: [main]
+    paths: ["OVARA/despliegue/produccion.env"]
+  workflow_dispatch:
+
+concurrency:
+  group: ovara-produccion
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  validar:
+    name: 1 · Validar estado deseado
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: OVARA } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python pipeline/validar_estado.py despliegue/produccion.env --exportar
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Las imágenes declaradas existen en el registro
+        run: |
+          docker manifest inspect "$OVARA_IMAGEN_BACKEND" > /dev/null
+          docker manifest inspect "$OVARA_IMAGEN_FRONTEND" > /dev/null
+          echo "✅ Imágenes encontradas en GHCR" >> "$GITHUB_STEP_SUMMARY"
+
+  produccion:
+    name: 2 · Aplicar en producción (simulada) + rollback automático
+    needs: validar
+    runs-on: ubuntu-latest
+    environment:
+      name: produccion
+    defaults: { run: { working-directory: OVARA } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python pipeline/validar_estado.py despliegue/produccion.env --exportar
+      - uses: actions/cache@v4
+        with: { path: OVARA/modelos, key: "ovara-modelos-${{ env.OVARA_MODELO_HUELLA }}" }
+      - name: Descargar el modelo declarado y verificar su huella
+        run: |
+          if [ ! -f modelos/SHA256SUMS.txt ]; then python scripts/descargar_modelos.py --url "$OVARA_MODELO_URL"; fi
+          test "$(sha256sum modelos/SHA256SUMS.txt | cut -d' ' -f1)" = "$OVARA_MODELO_HUELLA"
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Aplicar el estado deseado
+        run: docker compose --env-file despliegue/produccion.env -f docker-compose.despliegue.yml up -d
+      - name: Pruebas de humo en producción
+        id: humo
+        continue-on-error: true
+        run: python pipeline/prueba_humo.py --entorno produccion --version_modelo "$OVARA_MODELO_VERSION" --salida prueba_humo_produccion.json
+      - name: Rollback automático al estado anterior
+        if: steps.humo.outcome == 'failure'
+        run: |
+          echo "### ⚠️ Pruebas de humo fallidas: rollback al estado del commit anterior" >> "$GITHUB_STEP_SUMMARY"
+          git show HEAD~1:OVARA/despliegue/produccion.env > /tmp/anterior.env
+          python pipeline/validar_estado.py /tmp/anterior.env
+          docker compose -f docker-compose.despliegue.yml down
+          docker compose --env-file /tmp/anterior.env -f docker-compose.despliegue.yml up -d
+          python pipeline/prueba_humo.py --entorno produccion-rollback --salida prueba_humo_rollback.json
+          exit 1
+      - name: Registro del despliegue
+        if: always()
+        run: |
+          docker compose --env-file despliegue/produccion.env -f docker-compose.despliegue.yml ps > estado_produccion.txt 2>&1 || true
+          docker compose --env-file despliegue/produccion.env -f docker-compose.despliegue.yml logs --no-color > logs_produccion.txt 2>&1 || true
+          docker compose --env-file despliegue/produccion.env -f docker-compose.despliegue.yml down || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-produccion-${{ github.sha }}
+          path: |
+            OVARA/prueba_humo_*.json
+            OVARA/estado_produccion.txt
+            OVARA/logs_produccion.txt

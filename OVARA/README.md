@@ -1,5 +1,9 @@
 # OVARA · Demo local en Docker
 
+[![OVARA CI](https://github.com/emiliocalderonv/TecMilenio_GPAI/actions/workflows/ovara-ci.yml/badge.svg)](https://github.com/emiliocalderonv/TecMilenio_GPAI/actions/workflows/ovara-ci.yml)
+[![OVARA CD](https://github.com/emiliocalderonv/TecMilenio_GPAI/actions/workflows/ovara-cd.yml/badge.svg)](https://github.com/emiliocalderonv/TecMilenio_GPAI/actions/workflows/ovara-cd.yml)
+[![OVARA GitOps](https://github.com/emiliocalderonv/TecMilenio_GPAI/actions/workflows/ovara-gitops.yml/badge.svg)](https://github.com/emiliocalderonv/TecMilenio_GPAI/actions/workflows/ovara-gitops.yml)
+
 Demo web de **OVARA**, una plataforma de IA que apoya al ginecólogo en la detección de **endometrioma** en ultrasonido. Subes una imagen y el sistema hace cuatro cosas:
 
 1. **Localiza** la lesión con una red de segmentación (U-Net).
@@ -151,6 +155,13 @@ Ejemplo de llamada:
 ```bash
 curl -F "imagen=@ejemplos/<imagen>.JPG" "http://localhost:3000/api/analizar?gradcam=false"
 ```
+
+## Pipeline MLOps / GitOps
+
+Cada cambio pasa por tres workflows automáticos: **CI** (calidad de código, pruebas de datos, pruebas de backend y
+frontend, compuerta del modelo real e integración Docker), **CD** (imágenes en GitHub Container Registry, versionado
+del modelo en MLflow, despliegue en staging y pruebas de humo) y **GitOps** (producción = lo que declara
+`despliegue/produccion.env`, con rollback automático). Detalle en [pipeline/README.md](pipeline/README.md).
 
 ## Evidencias de integración
 

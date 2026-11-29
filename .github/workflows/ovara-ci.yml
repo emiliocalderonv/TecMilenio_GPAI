@@ -1,33 +1,83 @@
-# OVARA · Integración continua. Va en la RAÍZ del repo TecMilenio_GPAI (.github/workflows/),
-# porque GitHub solo lee workflows ahí. Solo se ejecuta cuando cambia algo en OVARA/.
-# Los pesos reales no están en el repo: en CI el backend arranca con OVARA_MODO_PRUEBA=1 (pesos aleatorios)
-# para validar que todas las piezas se integran. La paridad con el modelo real se corre localmente.
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# OVARA · Integración continua (CI)
+# Se ejecuta en cada Pull Request y en cada push a main que toque OVARA/.
+# Etapas (cada una es una compuerta: si falla, no se puede desplegar):
+#   1. calidad   → revisión estática del código Python (ruff: errores reales, no estilo)
+#   2. datos     → pruebas automáticas de los DATOS (esquema, valores, dominio, referencias)
+#   3. backend   → pruebas unitarias de la API (pytest, 12 pruebas, modo prueba sin pesos)
+#   4. frontend  → pruebas unitarias de la interfaz (node --test)
+#   5. modelo    → compuerta de calidad del MODELO REAL (integridad SHA-256 + regresión + aciertos)
+#   6. integracion → Docker de punta a punta (construye, despliega y prueba los contenedores)
+# Si todo pasa en main, se dispara el workflow "OVARA CD" (despliegue continuo).
+# ─────────────────────────────────────────────────────────────────────────────────────────────
 name: OVARA CI
 
 on:
   push:
     branches: [main]
-    paths: ["OVARA/**", ".github/workflows/ovara-ci.yml"]
+    paths: ["OVARA/**", ".github/workflows/ovara-*.yml"]
   pull_request:
-    paths: ["OVARA/**", ".github/workflows/ovara-ci.yml"]
+    paths: ["OVARA/**", ".github/workflows/ovara-*.yml"]
   workflow_dispatch:
 
+concurrency:
+  group: ovara-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON: "3.12"
+  TORCH: "torch==2.8.0 torchvision==0.23.0"
+
 jobs:
+  calidad:
+    name: 1 · Calidad de código (ruff)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: OVARA } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}" }
+      - run: pip install ruff==0.14.0
+      - run: ruff check . --output-format github
+
+  datos:
+    name: 2 · Pruebas de datos
+    needs: calidad
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: OVARA } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}", cache: pip }
+      - run: pip install numpy==2.2.6 pillow==11.3.0 prometheus-client==0.26.0 pytest==8.4.1
+      - run: python -m pytest pipeline/tests -v --junitxml=reporte_datos.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reporte-pruebas-datos, path: OVARA/reporte_datos.xml }
+
   backend:
-    name: Backend · pytest
+    name: 3 · Backend · pytest
+    needs: calidad
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: OVARA/backend } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
+        with: { python-version: "${{ env.PYTHON }}", cache: pip }
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu ${{ env.TORCH }}
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
+      - run: python -m pytest -v --junitxml=reporte_backend.xml
         env: { OVARA_MODO_PRUEBA: "1", OVARA_MODELOS: /sin_modelos }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reporte-pruebas-backend, path: OVARA/backend/reporte_backend.xml }
 
   frontend:
-    name: Frontend · node --test
+    name: 4 · Frontend · node --test
+    needs: calidad
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: OVARA/frontend } }
     steps:
@@ -37,15 +87,42 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  modelo:
+    name: 5 · Compuerta de calidad del modelo real
+    needs: [datos, backend]
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: OVARA } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}", cache: pip }
+      - name: Leer la versión de modelo declarada (staging.env)
+        run: python pipeline/validar_estado.py despliegue/staging.env --solo_modelo --exportar
+      - name: Caché de los pesos (por huella)
+        uses: actions/cache@v4
+        with:
+          path: OVARA/modelos
+          key: ovara-modelos-${{ env.OVARA_MODELO_HUELLA }}
+      - name: Descargar pesos del Release y verificar SHA-256
+        run: |
+          if [ ! -f modelos/SHA256SUMS.txt ]; then python scripts/descargar_modelos.py --url "$OVARA_MODELO_URL"; fi
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu ${{ env.TORCH }}
+      - run: pip install -r backend/requirements.txt
+      - name: Compuerta (integridad + regresión + aciertos)
+        run: python pipeline/validar_modelo.py --modelos modelos --salida resultados_validacion.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: validacion-modelo, path: OVARA/resultados_validacion.json }
+
   integracion:
-    name: Docker · integración de punta a punta
+    name: 6 · Docker · integración de punta a punta
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: OVARA } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with: { python-version: "${{ env.PYTHON }}" }
       - name: Construir, desplegar y probar (modo prueba)
         env: { OVARA_MODO_PRUEBA: "1" }
         run: python scripts/evidencias.py --bajar

@@ -1,0 +1,227 @@
+{
+  "precios": {
+    "cpu": 2.4e-05,
+    "mem": 2.5e-06,
+    "cpu_idle": 2.5e-06,
+    "mem_idle": 2.5e-06,
+    "req_m": 0.4,
+    "cpu_inst": 1.8e-05,
+    "mem_inst": 2e-06,
+    "l4": 0.0001867,
+    "cud_cloudrun": 0.17
+  },
+  "supuestos": {
+    "pico": 3.0,
+    "util": 0.7,
+    "en_horario": 0.8,
+    "horario_h_mes": 312.0,
+    "fijo": {
+      "Balanceador + Cloud Armor (estimado Fase II)": 25.0,
+      "MLflow + base de datos pequeña (estimado)": 12.0,
+      "Almacenamiento de imágenes y modelos": 1.0
+    },
+    "tc": 18.67
+  },
+  "conf": {
+    "A": {
+      "nombre": "Actual (Fase II)",
+      "vcpu": 2,
+      "gib": 4,
+      "t": 1.421,
+      "p95": 1.978,
+      "min_s": 2628000,
+      "max_copias": 5,
+      "xai": 0,
+      "desc": "PyTorch, 20 redes, Grad‑CAM siempre, 1 copia encendida 24/7",
+      "costo_estudio": 8.2818e-05,
+      "costo_minimo_mes": 39.42000000000001,
+      "vcpu_s_estudio": 2.842,
+      "capacidad_copia": 0.7037297677691766,
+      "capacidad_max_mes": 1152709
+    },
+    "B": {
+      "nombre": "Optimizado (recomendado)",
+      "vcpu": 1,
+      "gib": 3,
+      "t": 0.785,
+      "p95": 0.855,
+      "min_s": 1123200,
+      "max_copias": 10,
+      "xai": 0.3,
+      "desc": "ONNX Runtime 1 hilo, 20 redes, Grad‑CAM con 3 redes en estudios con alerta y a petición (30 %), copia mínima solo en horario",
+      "costo_estudio": 3.57328e-05,
+      "costo_minimo_mes": 11.232000000000001,
+      "vcpu_s_estudio": 0.785,
+      "capacidad_copia": 1.2738853503184713,
+      "capacidad_max_mes": 4173248
+    },
+    "C": {
+      "nombre": "Optimizado + ensamble de 10",
+      "vcpu": 1,
+      "gib": 2,
+      "t": 0.475,
+      "p95": 0.531,
+      "min_s": 1123200,
+      "max_copias": 10,
+      "xai": 0.3,
+      "desc": "Como B, con 10 redes (requiere validación clínica y recalibrar el umbral)",
+      "costo_estudio": 2.4780299999999997e-05,
+      "costo_minimo_mes": 8.424000000000001,
+      "vcpu_s_estudio": 0.475,
+      "capacidad_copia": 2.1052631578947367,
+      "capacidad_max_mes": 6896842
+    }
+  },
+  "escenarios": {
+    "Piloto": {
+      "volumen": 1000,
+      "A": {
+        "computo": 39.5,
+        "total": 77.5,
+        "total_mxn": 1447,
+        "por_estudio_centavos_usd": 7.75,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "B": {
+        "computo": 11.27,
+        "total": 49.27,
+        "total_mxn": 920,
+        "por_estudio_centavos_usd": 4.927,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "C": {
+        "computo": 8.45,
+        "total": 46.45,
+        "total_mxn": 867,
+        "por_estudio_centavos_usd": 4.645,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "ahorro_B_vs_A_pct": 36.4,
+      "ahorro_C_vs_A_pct": 40.1
+    },
+    "Una clínica": {
+      "volumen": 20000,
+      "A": {
+        "computo": 41.08,
+        "total": 79.08,
+        "total_mxn": 1476,
+        "por_estudio_centavos_usd": 0.395,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "B": {
+        "computo": 11.95,
+        "total": 49.95,
+        "total_mxn": 933,
+        "por_estudio_centavos_usd": 0.25,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "C": {
+        "computo": 8.92,
+        "total": 46.92,
+        "total_mxn": 876,
+        "por_estudio_centavos_usd": 0.235,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "ahorro_B_vs_A_pct": 36.8,
+      "ahorro_C_vs_A_pct": 40.7
+    },
+    "Red regional": {
+      "volumen": 200000,
+      "A": {
+        "computo": 55.98,
+        "total": 93.98,
+        "total_mxn": 1755,
+        "por_estudio_centavos_usd": 0.047,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "B": {
+        "computo": 18.03,
+        "total": 56.03,
+        "total_mxn": 1046,
+        "por_estudio_centavos_usd": 0.028,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "C": {
+        "computo": 13.18,
+        "total": 51.18,
+        "total_mxn": 956,
+        "por_estudio_centavos_usd": 0.026,
+        "copias_pico": 1,
+        "dentro_capacidad": true
+      },
+      "ahorro_B_vs_A_pct": 40.4,
+      "ahorro_C_vs_A_pct": 45.5
+    },
+    "Escala nacional": {
+      "volumen": 1000000,
+      "A": {
+        "computo": 122.24,
+        "total": 160.24,
+        "total_mxn": 2992,
+        "por_estudio_centavos_usd": 0.016,
+        "copias_pico": 5,
+        "dentro_capacidad": true
+      },
+      "B": {
+        "computo": 41.36,
+        "total": 79.36,
+        "total_mxn": 1482,
+        "por_estudio_centavos_usd": 0.008,
+        "copias_pico": 3,
+        "dentro_capacidad": true
+      },
+      "C": {
+        "computo": 29.47,
+        "total": 67.47,
+        "total_mxn": 1260,
+        "por_estudio_centavos_usd": 0.007,
+        "copias_pico": 2,
+        "dentro_capacidad": true
+      },
+      "ahorro_B_vs_A_pct": 50.5,
+      "ahorro_C_vs_A_pct": 57.9
+    },
+    "Expansión": {
+      "volumen": 3000000,
+      "A": {
+        "computo": 287.87,
+        "total": 325.87,
+        "total_mxn": 6084,
+        "por_estudio_centavos_usd": 0.011,
+        "copias_pico": 14,
+        "dentro_capacidad": false
+      },
+      "B": {
+        "computo": 103.52,
+        "total": 141.52,
+        "total_mxn": 2642,
+        "por_estudio_centavos_usd": 0.005,
+        "copias_pico": 8,
+        "dentro_capacidad": true
+      },
+      "C": {
+        "computo": 72.99,
+        "total": 110.99,
+        "total_mxn": 2072,
+        "por_estudio_centavos_usd": 0.004,
+        "copias_pico": 5,
+        "dentro_capacidad": true
+      },
+      "ahorro_B_vs_A_pct": 56.6,
+      "ahorro_C_vs_A_pct": 65.9
+    }
+  },
+  "gpu": {
+    "costo_hora": 1.047,
+    "costo_mes_24x7": 764.0,
+    "estudios_por_s_para_igualar_B": 8.1
+  }
+}

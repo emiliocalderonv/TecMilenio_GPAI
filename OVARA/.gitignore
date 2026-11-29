@@ -16,3 +16,18 @@ monitoreo/mlflow.db
 monitoreo/mlartifacts/
 monitoreo/mlruns/
 versiones/
+
+# Escalabilidad (modelos ONNX generados localmente)
+escalabilidad/onnx/
+
+# Pipeline (salidas que se generan en cada ejecución; se publican como artefactos de GitHub Actions)
+mlflow_registro/
+ficha_modelo.md
+resultados_validacion.json
+prueba_humo*.json
+reporte_*.xml
+logs_*.txt
+estado_produccion.txt
+
+# Copia de respaldo de los workflows (los activos viven en .github/workflows/)
+pipeline/workflows/

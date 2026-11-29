@@ -1,0 +1,5 @@
+{"modo": "pytorch", "carga_s": 2.95, "rss_pico_mb": 1713}
+{"modo": "onnx", "carga_s": 1.5, "rss_pico_mb": 1981, "p50_s": 0.802, "p95_s": 0.855, "media_s": 0.785, "throughput_img_por_s": 1.274}
+{"modo": "onnx_lote4", "carga_s": 1.53, "rss_pico_mb": 3030, "p50_s": 2.968, "p95_s": 3.227, "media_s": 3.016, "throughput_img_por_s": 1.326}
+{"modo": "onnx_sub10", "carga_s": 0.77, "rss_pico_mb": 1410, "p50_s": 0.476, "p95_s": 0.531, "media_s": 0.475, "throughput_img_por_s": 2.106}
+{"modo": "onnx_sub10_lote4", "carga_s": 0.8, "rss_pico_mb": 2243, "p50_s": 1.934, "p95_s": 2.209, "media_s": 1.989, "throughput_img_por_s": 2.012}

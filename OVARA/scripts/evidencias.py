@@ -284,7 +284,7 @@ def main():
     # ---- reporte
     ok_total = all(ok for _, ok, _ in checks)
     con_et = [f for f in filas if f["coincide"] is not None]
-    lineas = [f"# Evidencias de integración · OVARA demo", "",
+    lineas = ["# Evidencias de integración · OVARA demo", "",
               f"- **Fecha:** {entorno['fecha']}",
               f"- **Equipo:** {entorno['sistema']}",
               f"- **Docker:** {entorno['docker']} · **Compose:** {entorno['docker_compose']} · **Commit:** {entorno['git_commit']}",

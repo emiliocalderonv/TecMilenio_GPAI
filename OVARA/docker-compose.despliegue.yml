@@ -1,0 +1,29 @@
+# OVARA · Despliegue a partir de IMÁGENES YA PUBLICADAS (lo usa el pipeline de CD y GitOps).
+# A diferencia de docker-compose.yml (que construye desde el código), aquí no se construye nada:
+# se usan exactamente las imágenes y la versión del modelo declaradas en despliegue/<entorno>.env.
+#
+#   docker compose --env-file despliegue/produccion.env -f docker-compose.despliegue.yml up -d
+services:
+  backend:
+    image: ${OVARA_IMAGEN_BACKEND:?declara OVARA_IMAGEN_BACKEND}
+    environment:
+      OVARA_MODELOS: /modelos
+      OVARA_HILOS: ${OVARA_HILOS:-0}
+      OVARA_ADMIN_TOKEN: ${OVARA_ADMIN_TOKEN:-}
+    volumes:
+      - ${OVARA_DIR_MODELOS:-./modelos}:/modelos:ro
+    ports:
+      - "${PUERTO_API:-8000}:8000"
+    restart: unless-stopped
+  frontend:
+    image: ${OVARA_IMAGEN_FRONTEND:?declara OVARA_IMAGEN_FRONTEND}
+    environment:
+      BACKEND_URL: http://backend:8000
+      EJEMPLOS_DIR: /ejemplos
+      PORT: 3000
+    volumes:
+      - ./ejemplos:/ejemplos:ro
+    ports:
+      - "${PUERTO:-3000}:3000"
+    depends_on: [backend]
+    restart: unless-stopped

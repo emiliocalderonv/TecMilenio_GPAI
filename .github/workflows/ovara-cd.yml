@@ -1,0 +1,160 @@
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# OVARA · Despliegue continuo (CD) hacia STAGING
+# Se dispara solo cuando el CI termina con éxito en main (o a mano).
+#   1. version     → calcula las etiquetas: versión de la app (OVARA/VERSION) y commit (sha-xxxxxxx)
+#   2. imagenes    → construye y publica las imágenes Docker en GitHub Container Registry (GHCR)
+#   3. modelo      → valida el modelo real y lo VERSIONA en MLflow (Model Registry, alias "staging") + ficha del modelo
+#   4. staging     → despliega las imágenes publicadas + el modelo en un entorno de staging (simulado en el runner),
+#                    corre pruebas de humo y deja la propuesta para promover a producción (GitOps).
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+name: OVARA CD
+
+on:
+  workflow_run:
+    workflows: ["OVARA CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ovara-cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  PYTHON: "3.12"
+  REGISTRO: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  version:
+    name: 1 · Versión y etiquetas
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.v.outputs.sha }}
+      app: ${{ steps.v.outputs.app }}
+      commit: ${{ steps.v.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - id: v
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "sha=sha-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "app=$(cat OVARA/VERSION)" >> "$GITHUB_OUTPUT"
+          echo "### Versión a desplegar: app $(cat OVARA/VERSION) · commit $(git rev-parse --short=7 HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+  imagenes:
+    name: 2 · Publicar imagen ${{ matrix.componente }} (GHCR)
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        componente: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.version.outputs.commit }}" }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Construir y publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: OVARA/${{ matrix.componente }}
+          push: true
+          tags: |
+            ${{ env.REGISTRO }}/ovara-${{ matrix.componente }}:${{ needs.version.outputs.sha }}
+            ${{ env.REGISTRO }}/ovara-${{ matrix.componente }}:${{ needs.version.outputs.app }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.version.outputs.commit }}
+            org.opencontainers.image.version=${{ needs.version.outputs.app }}
+            org.opencontainers.image.title=ovara-${{ matrix.componente }}
+          cache-from: type=gha,scope=${{ matrix.componente }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.componente }}
+      - run: echo "Publicada \`${{ env.REGISTRO }}/ovara-${{ matrix.componente }}:${{ needs.version.outputs.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  modelo:
+    name: 3 · Versionar modelo (MLflow) y ficha del modelo
+    needs: version
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: OVARA } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.version.outputs.commit }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}", cache: pip }
+      - run: python pipeline/validar_estado.py despliegue/staging.env --solo_modelo --exportar
+      - uses: actions/cache@v4
+        with: { path: OVARA/modelos, key: "ovara-modelos-${{ env.OVARA_MODELO_HUELLA }}" }
+      - run: if [ ! -f modelos/SHA256SUMS.txt ]; then python scripts/descargar_modelos.py --url "$OVARA_MODELO_URL"; fi
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
+      - run: pip install -r backend/requirements.txt mlflow==3.18.0
+      - run: python pipeline/validar_modelo.py --modelos modelos --salida resultados_validacion.json
+      - name: Registrar versión en MLflow (alias staging)
+        run: |
+          python pipeline/registrar_modelo_ci.py --modelos modelos --validacion resultados_validacion.json --alias staging \
+            --imagen_backend "${REGISTRO}/ovara-backend:${{ needs.version.outputs.sha }}" \
+            --imagen_frontend "${REGISTRO}/ovara-frontend:${{ needs.version.outputs.sha }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modelo-versionado-${{ needs.version.outputs.sha }}
+          path: |
+            OVARA/mlflow_registro/
+            OVARA/ficha_modelo.md
+            OVARA/resultados_validacion.json
+          retention-days: 90
+
+  staging:
+    name: 4 · Desplegar en staging + pruebas de humo
+    needs: [version, imagenes, modelo]
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    defaults: { run: { working-directory: OVARA } }
+    env:
+      OVARA_IMAGEN_BACKEND: ghcr.io/${{ github.repository_owner }}/ovara-backend:${{ needs.version.outputs.sha }}
+      OVARA_IMAGEN_FRONTEND: ghcr.io/${{ github.repository_owner }}/ovara-frontend:${{ needs.version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.version.outputs.commit }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON }}" }
+      - run: python pipeline/validar_estado.py despliegue/staging.env --solo_modelo --exportar
+      - uses: actions/cache@v4
+        with: { path: OVARA/modelos, key: "ovara-modelos-${{ env.OVARA_MODELO_HUELLA }}" }
+      - run: if [ ! -f modelos/SHA256SUMS.txt ]; then python scripts/descargar_modelos.py --url "$OVARA_MODELO_URL"; fi
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Desplegar las imágenes publicadas (sin construir)
+        run: docker compose -f docker-compose.despliegue.yml up -d
+      - name: Pruebas de humo
+        run: python pipeline/prueba_humo.py --entorno staging --version_modelo "$OVARA_MODELO_VERSION" --salida prueba_humo_staging.json
+      - name: Bitácora de los contenedores
+        if: always()
+        run: docker compose -f docker-compose.despliegue.yml logs --no-color > logs_staging.txt 2>&1 || true
+      - name: Propuesta para producción (GitOps)
+        if: success()
+        run: |
+          {
+            echo "### Promover a producción"
+            echo ""
+            echo "Staging aprobó las pruebas de humo. Para promover, abre un Pull Request que cambie en"
+            echo "\`OVARA/despliegue/produccion.env\`:"
+            echo '```'
+            echo "OVARA_IMAGEN_BACKEND=${OVARA_IMAGEN_BACKEND}"
+            echo "OVARA_IMAGEN_FRONTEND=${OVARA_IMAGEN_FRONTEND}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - run: docker compose -f docker-compose.despliegue.yml down
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-staging-${{ needs.version.outputs.sha }}
+          path: |
+            OVARA/prueba_humo_staging.json
+            OVARA/logs_staging.txt

@@ -1,0 +1,6 @@
+# Reglas de calidad de código que el CI exige (errores reales, no estilo):
+#   E9 = errores de sintaxis · F = variables sin definir, imports sin usar, etc.
+line-length = 140
+target-version = "py310"
+[lint]
+select = ["E9", "F"]

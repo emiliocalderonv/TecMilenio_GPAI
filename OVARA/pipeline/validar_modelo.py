@@ -54,7 +54,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--modelos", type=Path, default=RAIZ / "modelos")
     ap.add_argument("--salida", type=Path, default=RAIZ / "resultados_validacion.json")
-    ap.add_argument("--tolerancia", type=float, default=0.005)
+    # Tolerancia medida: entre CPUs distintas (equipo de desarrollo vs servidores de GitHub) la U-Net puede mover la
+    # máscara un píxel y el recorte cambia un poco; la probabilidad varió hasta 0.018. Por eso ±0.03; la alerta
+    # (lo que ve el médico) debe ser idéntica.
+    ap.add_argument("--tolerancia", type=float, default=0.03)
     ap.add_argument("--aciertos_min", type=int, default=15, help="aciertos mínimos sobre las 16 imágenes de ejemplo")
     ap.add_argument("--huella", default=os.getenv("OVARA_MODELO_HUELLA"), help="SHA-256 esperado de SHA256SUMS.txt")
     ap.add_argument("--crear_dorado", action="store_true", help="(re)genera pipeline/referencia_ejemplos.json con este modelo")
@@ -101,7 +104,7 @@ def main():
     }
     compuertas = {
         "Integridad de los pesos (SHA-256)": integ["archivos_ok"] and integ["huella_coincide"],
-        f"Probabilidades iguales al archivo dorado (±{a.tolerancia})": dif_max <= a.tolerancia,
+        f"Probabilidades dentro de ±{a.tolerancia} del archivo dorado": dif_max <= a.tolerancia,
         "Alertas idénticas a las predicciones validadas": alertas_iguales,
         f"Aciertos ≥ {a.aciertos_min} de {len(casos)}": aciertos >= a.aciertos_min,
     }
